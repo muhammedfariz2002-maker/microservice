@@ -1,6 +1,7 @@
 ﻿using OrderService.DTOs;
 using OrderService.Interfaces;
 using OrderService.Models;
+using OrderService.Messaging;
 
 namespace OrderService.Services;
 
@@ -8,11 +9,13 @@ public class OrderServiceImpl : IOrderService
 {
     private readonly IOrderRepository _repository;
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly RabbitMqPublisher _publisher;
 
-    public OrderServiceImpl(IOrderRepository repository, IHttpClientFactory httpClientFactory)
+    public OrderServiceImpl(IOrderRepository repository, IHttpClientFactory httpClientFactory, RabbitMqPublisher publisher)
     {
         _repository = repository;
         _httpClientFactory = httpClientFactory;
+        _publisher = publisher;
     }
 
     public async Task<Order> CreateOrderAsync(int userId, decimal amount)
@@ -57,6 +60,18 @@ public class OrderServiceImpl : IOrderService
         {
             // If Payment service is down or network fails
             order.Status = "PaymentFailed";
+        }
+
+        if (order.Status == "Confirmed")
+        {
+            var orderEvent = new OrderConfirmedEvent
+            {
+                OrderId = order.Id,
+                UserId = order.UserId,
+                Amount = order.Amount
+            };
+
+            _publisher.Publish(orderEvent);
         }
 
         // Update final status

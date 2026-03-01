@@ -5,6 +5,7 @@ using OrderService.Repositories;
 using OrderService.Services;
 using Polly;
 using Polly.Extensions.Http;
+using OrderService.Messaging;
 
 
 
@@ -21,6 +22,7 @@ builder.Services.AddDbContext<OrderDbContext>(options =>
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderServiceImpl>();
+builder.Services.AddSingleton<RabbitMqPublisher>();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
