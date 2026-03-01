@@ -3,6 +3,8 @@ using OrderService.Data;
 using OrderService.Interfaces;
 using OrderService.Repositories;
 using OrderService.Services;
+using Polly;
+using Polly.Extensions.Http;
 
 
 
@@ -23,6 +25,22 @@ builder.Services.AddScoped<IOrderService, OrderServiceImpl>();
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddHttpClient("PaymentClient", client =>
+{
+    client.BaseAddress = new Uri("https://localhost:7041/");
+})
+.AddPolicyHandler(GetRetryPolicy());
+
+static IAsyncPolicy<HttpResponseMessage> GetRetryPolicy()
+{
+    return HttpPolicyExtensions
+        .HandleTransientHttpError()
+        .WaitAndRetryAsync(
+            3,
+            retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt))
+        );
+}
 
 var app = builder.Build();
 
